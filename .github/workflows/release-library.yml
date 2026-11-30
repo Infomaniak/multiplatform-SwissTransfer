@@ -29,15 +29,11 @@ jobs:
       bump: ${{ inputs.bump }}
       xcframeworks: |
         [
-          {"name":"STCore","module":"STCore","task":"assembleSTCoreReleaseXCFramework"},
-          {"name":"STDatabase","module":"STDatabase","task":"assembleSTDatabaseReleaseXCFramework"},
-          {"name":"STNetwork","module":"STNetwork","task":"assembleSTNetworkReleaseXCFramework"}
+          {"name":"STCore","module":"STCore","task":"assembleSTCoreReleaseXCFramework"}
         ]
       lib-name: "Android SwissTransfer"
       artifact-line: |
         implementation("com.infomaniak.multiplatform_swisstransfer:STCore:{VERSION}")
-        implementation("com.infomaniak.multiplatform_swisstransfer:STDatabase:{VERSION}")
-        implementation("com.infomaniak.multiplatform_swisstransfer:STNetwork:{VERSION}")
       maven-group-path: "com/infomaniak/multiplatform_swisstransfer"
     secrets:
       REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_USERNAME }}
