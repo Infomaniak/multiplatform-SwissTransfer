@@ -19,5 +19,6 @@ dependencyResolutionManagement {
 rootProject.name = "multiplatform-SwissTransfer"
 include(":STCommon")
 include(":STNetwork")
+include(":STUpload")
 include(":STDatabase")
 include(":STCore")

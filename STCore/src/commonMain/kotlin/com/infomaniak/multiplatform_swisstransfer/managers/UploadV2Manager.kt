@@ -48,8 +48,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.models.transfer.v2.Tra
 import com.infomaniak.multiplatform_swisstransfer.network.models.upload.request.v2.ChunkEtag
 import com.infomaniak.multiplatform_swisstransfer.network.models.upload.request.v2.CreateTransfer
 import com.infomaniak.multiplatform_swisstransfer.network.models.upload.request.v2.TransferFile
-import com.infomaniak.multiplatform_swisstransfer.network.models.upload.request.v2.email.CreateValidationRequest
-import com.infomaniak.multiplatform_swisstransfer.network.repositories.UploadV2Repository
+import com.infomaniak.multiplatform_swisstransfer.upload.UploadV2Client
 import com.infomaniak.multiplatform_swisstransfer.utils.EmailLanguageUtils
 import io.ktor.http.content.OutgoingContent
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +62,6 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
@@ -73,13 +71,13 @@ import kotlin.time.Instant
  * interacting with the database and the network repository.
  *
  * @property accountManager A manager used to orchestrate Accounts operations.
- * @property uploadRepository The repository for interacting with the SwissTransfer API for uploads.
+ * @property uploadClient The database-free upload facade used for SwissTransfer API operations.
  * @property appDatabase The provider for managing Room database operations.
  * @property transferDao The DAO for performing database operations on transfers.
  */
 class UploadV2Manager(
     private val accountManager: AccountManager,
-    private val uploadRepository: UploadV2Repository,
+    private val uploadClient: UploadV2Client,
     private val emailLanguageUtils: EmailLanguageUtils,
     private val appDatabase: AppDatabase,
     private val transferDao: TransferDao,
@@ -120,7 +118,6 @@ class UploadV2Manager(
         SQLiteException::class,
         RuntimeException::class,
     )
-    @OptIn(ExperimentalTime::class)
     suspend fun prepareEmailValidationRequest(email: String): Unit = withContext(Dispatchers.Default) {
         val existingValidation = emailValidationsDao.getEmailValidation(email)
         if (existingValidation != null) {
@@ -134,8 +131,7 @@ class UploadV2Manager(
             // so we proceed to replacing it with a new validation (though it might fail too).
         }
         val language = emailLanguageUtils.getEmailLanguageFromLocale()
-        val body = CreateValidationRequest(email = email, language = language.shortCode())
-        val response = uploadRepository.createEmailValidationRequest(body)
+        val response = uploadClient.createEmailValidationRequest(email = email, languageCode = language.shortCode())
         val pendingValidation = EmailValidationDB(
             email = email,
             id = response.id,
@@ -163,7 +159,7 @@ class UploadV2Manager(
     suspend fun validateEmailWithCode(email: String, code: String): Unit = withContext(Dispatchers.Default) {
         val validation = emailValidationsDao.getEmailValidation(email)
             ?: throw NoSuchElementException("No pending validation found in the database for the given email")
-        uploadRepository.validateEmailWithCode(validationId = validation.id, code = code)
+        uploadClient.validateEmailWithCode(validationId = validation.id, code = code)
         emailValidationsDao.markAsValidated(validationId = validation.id)
     }
 
@@ -217,7 +213,7 @@ class UploadV2Manager(
     suspend fun resendValidationEmail(validationId: String, onSent: (emailWasSent: Boolean) -> Unit) {
         contract { callsInPlace(onSent, InvocationKind.EXACTLY_ONCE) }
         return withContext(Dispatchers.Default) {
-            val updatedValidationRequest = uploadRepository.resendValidationEmail(validationId)?.also {
+            val updatedValidationRequest = uploadClient.resendValidationEmail(validationId)?.also {
                 check(it.id == validationId) { "The backend broke its contract of reusing the same validation id!" }
             }
             // We call onSent right after the backend response purposefully.
@@ -304,17 +300,17 @@ class UploadV2Manager(
         )
         val apiTransfer: TransferApi = try {
             val attestationToken: String? = if (emailAndAppValidationRequired) attestationTokenManager.getAttestationToken() else null
-            uploadRepository.createTransfer(transferCreationPayload, request.organizationAccountId, attestationToken)
+            uploadClient.createTransfer(transferCreationPayload, request.organizationAccountId, attestationToken)
         } catch (_: UploadErrorsException.InvalidAttestationTokenException) {
             val attestationToken: String = attestationTokenGenerator.generateAttestationToken(
-                targetUrl = uploadRepository.createTransferUrl(organizationAccountId = request.organizationAccountId)
+                targetUrl = uploadClient.createTransferUrl(organizationAccountId = request.organizationAccountId)
             ).also {
                 attestationTokenManager.setAttestationToken(it)
             }
             // `createTransfer` might throw an `InvalidAttestationTokenException` again,
             // but in that case, it means the new token returned by the backend was bad,
             // so we let it propagate (but this should never happen, realistically).
-            uploadRepository.createTransfer(transferCreationPayload, request.organizationAccountId, attestationToken)
+            uploadClient.createTransfer(transferCreationPayload, request.organizationAccountId, attestationToken)
         }
         val transferToPersist = apiTransfer.toTransferDB(
             direction = TransferDirection.SENT,
@@ -392,7 +388,7 @@ class UploadV2Manager(
         onUpload: suspend (bytesSentTotal: Long, chunkSize: Long) -> Unit,
     ): String = withContext(Dispatchers.Default) {
         val cephUrl = getUploadFileChunkUrl(transferId = transferId, fileId = fileId, chunkIndex = chunkIndex)
-        uploadRepository.uploadChunkToEtag(
+        uploadClient.uploadFileChunk(
             cephUrl = cephUrl,
             data = data,
             onUpload = onUpload,
@@ -437,11 +433,7 @@ class UploadV2Manager(
         transferId: String,
         fileId: String,
         chunkIndex: Int,
-    ): String = uploadRepository.getPresignedUploadChunkUrl(
-        transferId = transferId,
-        fileId = fileId,
-        chunkIndex = chunkIndex
-    ).url
+    ): String = uploadClient.getUploadFileChunkUrl(transferId, fileId, chunkIndex)
 
     /**
      * Finalizes a file after all its chunks have successfully been uploaded.
@@ -481,14 +473,7 @@ class UploadV2Manager(
         fileId: String,
         etags: List<ChunkEtag>,
     ) {
-        val succeeded = uploadRepository.finalizeTransferFile(
-            transferId = transferId,
-            fileId = fileId,
-            etags = etags,
-        )
-        if (!succeeded) {
-            throw UnknownException(Exception("Unknown error while finalizing the file with id $fileId in transfer $transferId"))
-        }
+        uploadClient.finalizeFileUploadedInChunks(transferId, fileId, etags)
     }
 
     /**
@@ -567,7 +552,7 @@ class UploadV2Manager(
         onUpload: suspend (bytesSentTotal: Long, chunkSize: Long) -> Unit,
     ): Unit = withContext(Dispatchers.Default) {
         val cephUrl = getUploadFileUrl(transferId = transferId, fileId = fileId)
-        uploadRepository.uploadFile(
+        uploadClient.uploadFile(
             cephUrl = cephUrl,
             data = data,
             onUpload = onUpload,
@@ -610,10 +595,7 @@ class UploadV2Manager(
     suspend fun getUploadFileUrl(
         transferId: String,
         fileId: String,
-    ): String = uploadRepository.getPresignedUploadUrl(
-        transferId = transferId,
-        fileId = fileId,
-    ).url
+    ): String = uploadClient.getUploadFileUrl(transferId, fileId)
 
     /**
      * Cancels an upload session and remove the transfer from the database.
@@ -643,11 +625,16 @@ class UploadV2Manager(
         UploadErrorsException.TransferFailed::class,
         CancellationException::class,
     )
-    suspend fun cancelTransfer(transferId: String, organizationAccountId: Long?, failed: Boolean): Boolean {
-        return when (failed) {
-            true -> uploadRepository.markTransferAsFailed(transferId, organizationAccountId)
-            false -> uploadRepository.cancelTransfer(transferId, organizationAccountId)
-        }.also { transferDao.deleteTransfer(transferId = transferId) }
+    suspend fun cancelTransfer(
+        transferId: String,
+        organizationAccountId: Long?,
+        failed: Boolean,
+    ): Boolean {
+        return uploadClient.cancelTransfer(
+            transferId = transferId,
+            organizationAccountId = organizationAccountId,
+            failed = failed,
+        ).also { transferDao.deleteTransfer(transferId = transferId) }
     }
 
     /**
@@ -681,7 +668,7 @@ class UploadV2Manager(
         CancellationException::class,
     )
     suspend fun finalizeTransferAndGetLinkUuid(transferId: String, organizationAccountId: Long?): String {
-        return uploadRepository.finalizeTransferAndGetLinkUuid(transferId, organizationAccountId).also {
+        return uploadClient.finalizeTransferAndGetLinkUuid(transferId, organizationAccountId).also {
             transferDao.markPendingTransferAsReady(transferId = transferId, linkId = it)
         }
     }
