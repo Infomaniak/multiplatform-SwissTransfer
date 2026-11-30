@@ -23,9 +23,7 @@ jobs:
       label: ${{ inputs.label }}
       xcframeworks: |
         [
-          {"name":"STCore","module":"STCore","task":"assembleSTCoreReleaseXCFramework"},
-          {"name":"STDatabase","module":"STDatabase","task":"assembleSTDatabaseReleaseXCFramework"},
-          {"name":"STNetwork","module":"STNetwork","task":"assembleSTNetworkReleaseXCFramework"}
+          {"name":"STCore","module":"STCore","task":"assembleSTCoreReleaseXCFramework"}
         ]
       lib-name: "iOS SwissTransfer"
     secrets:
