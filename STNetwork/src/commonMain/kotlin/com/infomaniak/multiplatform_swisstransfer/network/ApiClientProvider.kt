@@ -50,7 +50,7 @@ import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
 
-class ApiClientProvider internal constructor(
+class ApiClientProvider(
     engine: HttpClientEngine? = null,
     // When you don't use SwissTransferInjection, you don't have an userAgent, so we're currently setting a default value.
     // See later how to improve it.
@@ -61,18 +61,6 @@ class ApiClientProvider internal constructor(
 ) {
 
     constructor() : this(null)
-    constructor(
-        userAgent: String,
-        currentUserId: () -> Long?,
-        crashReport: CrashReportInterface,
-        unauthorizedHandler: UnauthorizedHandler,
-    ) : this(
-        engine = null,
-        userAgent = userAgent,
-        currentUserId = currentUserId,
-        crashReport = crashReport,
-        unauthorizedHandler = unauthorizedHandler,
-    )
 
     val json = Json {
         ignoreUnknownKeys = true

@@ -74,6 +74,7 @@ class SwissTransferInjection(
     }
     private val apiClientProvider by lazy {
         ApiClientProvider(
+            engine = httpEngine,
             userAgent = userAgent,
             currentUserId = { accountManager.currentUser?.takeIf { it is STUser.AuthUser }?.id },
             crashReport = crashReport,
