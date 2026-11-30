@@ -26,6 +26,12 @@ kotlin {
             api(project(":STNetwork"))
             implementation(project(":STUpload"))
         }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        appleMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
