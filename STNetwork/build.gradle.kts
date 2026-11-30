@@ -8,6 +8,8 @@ plugins {
 }
 
 kotlin {
+    jvm()
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":STCommon"))
@@ -29,6 +31,9 @@ kotlin {
 
         appleMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.cio)
         }
     }
 }
