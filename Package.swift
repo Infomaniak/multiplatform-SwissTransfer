@@ -15,18 +15,18 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "Core",
-            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/12.1.0/STCore.xcframework.zip",
-            checksum: "a33aae6f3bbd121bbfc7f73b66cfe7de3369f7ad868e7b5488e194a764e4443b"
+            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/ios-snapshot-12.0.3-202612021324-46889838142-1/STCore.xcframework.zip",
+            checksum: "9a49e116acca08c02f39514bb7a7e1f00c23c769145000a14d0be892020aaabd"
         ),
         .binaryTarget(
             name: "Database",
-            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/12.1.0/STDatabase.xcframework.zip",
-            checksum: "f504ac2b1a4b687795f1ef2fe77cfcefb70e6cdf25c8e67b2b36f8727cf93cef"
+            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/ios-snapshot-12.0.3-202612021324-46889838142-1/STDatabase.xcframework.zip",
+            checksum: "d9336926342fe134ac42ecb46c4390ca494e9abc60d0aa1742f0f23ecf36d8c9"
         ),
         .binaryTarget(
             name: "Network",
-            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/12.1.0/STNetwork.xcframework.zip",
-            checksum: "b1302536b18ec465ea579d8489cab4003404857bdd68588970e24cf7ceecc718"
+            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/ios-snapshot-12.0.3-202612021324-46889838142-1/STNetwork.xcframework.zip",
+            checksum: "fcc6e2a2545625ffbc27379d3fb0fcc49527bffdaec691a178fe3843495fd370"
         ),
     ]
 )
