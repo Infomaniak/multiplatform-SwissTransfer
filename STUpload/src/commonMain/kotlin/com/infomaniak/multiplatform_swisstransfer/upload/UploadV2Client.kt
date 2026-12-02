@@ -20,7 +20,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.models.upload.request.
 import com.infomaniak.multiplatform_swisstransfer.network.repositories.UploadV2Repository
 import io.ktor.http.content.OutgoingContent
 
-class UploadV2Client(private val repository: UploadV2Repository) {
+class UploadV2Client(private val repository: UploadV2Repository) : ChunkedUploadBackend {
 
     suspend fun createEmailValidationRequest(email: String, languageCode: String): EmailValidationRequest =
         repository.createEmailValidationRequest(
@@ -68,13 +68,28 @@ class UploadV2Client(private val repository: UploadV2Repository) {
     suspend fun getUploadFileChunkUrl(transferId: String, fileId: String, chunkIndex: Int): String =
         repository.getPresignedUploadChunkUrl(transferId, fileId, chunkIndex).url
 
+    override suspend fun uploadFileChunk(
+        transferId: String,
+        fileId: String,
+        chunkIndex: Int,
+        data: OutgoingContent.WriteChannelContent,
+        onUpload: suspend (bytesSentTotal: Long, chunkSize: Long) -> Unit,
+    ): String {
+        val cephUrl = getUploadFileChunkUrl(transferId = transferId, fileId = fileId, chunkIndex = chunkIndex)
+        return uploadFileChunk(
+            cephUrl = cephUrl,
+            data = data,
+            onUpload = onUpload,
+        ) ?: throw UnknownException(Exception("No etag returned. Uncaught unsuccessful response?"))
+    }
+
     suspend fun uploadFileChunk(
         cephUrl: String,
         data: OutgoingContent.WriteChannelContent,
         onUpload: suspend (bytesSentTotal: Long, chunkSize: Long) -> Unit,
     ): String? = repository.uploadChunkToEtag(cephUrl, data, onUpload)
 
-    suspend fun finalizeFileUploadedInChunks(
+    override suspend fun finalizeFileUploadedInChunks(
         transferId: String,
         fileId: String,
         etags: List<ChunkEtag>,
@@ -104,7 +119,7 @@ class UploadV2Client(private val repository: UploadV2Repository) {
         repository.cancelTransfer(transferId, organizationAccountId)
     }
 
-    suspend fun finalizeTransferAndGetLinkUuid(
+    override suspend fun finalizeTransferAndGetLinkUuid(
         transferId: String,
         organizationAccountId: Long?,
     ): String = repository.finalizeTransferAndGetLinkUuid(transferId, organizationAccountId)
