@@ -47,7 +47,7 @@ import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.sumOf
 
-internal class SwissTransferJvmClientImpl(
+internal class SwissTransferClientImpl(
     private val environment: ApiEnvironment,
     userAgent: String,
     engine: HttpClientEngine,
@@ -55,7 +55,7 @@ internal class SwissTransferJvmClientImpl(
     unauthorizedHandler: UnauthorizedHandler?,
     private val fileChunkSizeManager: FileChunkSizeManager,
     private val logger: UploadLogger?,
-) : SwissTransferJvmClient {
+) : SwissTransferClient() {
 
     private val apiClientProvider = ApiClientProvider(
         engine = engine,
