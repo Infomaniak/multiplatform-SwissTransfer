@@ -32,7 +32,7 @@ import io.ktor.client.engine.cio.CIO
 import java.io.Closeable
 import java.nio.file.Path
 
-interface SwissTransferJvmClient : Closeable {
+sealed class SwissTransferClient : Closeable {
 
     suspend fun uploadPaths(
         files: List<Path>,
@@ -46,7 +46,7 @@ interface SwissTransferJvmClient : Closeable {
         onProgress = onProgress,
     )
 
-    suspend fun upload(
+    protected abstract suspend fun upload(
         files: List<UploadFileInput>,
         auth: UploadAuth,
         options: TransferUploadOptions = TransferUploadOptions(),
@@ -56,6 +56,7 @@ interface SwissTransferJvmClient : Closeable {
     companion object {
         private const val DEFAULT_USER_AGENT = "SwissTransfer-JVM"
 
+        @JvmOverloads
         @JvmStatic
         fun create(
             environment: ApiEnvironment = ApiEnvironment.Prod,
@@ -65,7 +66,7 @@ interface SwissTransferJvmClient : Closeable {
             unauthorizedHandler: UnauthorizedHandler? = null,
             fileChunkSizeManager: FileChunkSizeManager = FileChunkSizeManager.v2Default(),
             logger: UploadLogger? = null,
-        ): SwissTransferJvmClient = SwissTransferJvmClientImpl(
+        ): SwissTransferClient = SwissTransferClientImpl(
             environment = environment,
             userAgent = userAgent,
             engine = engine,
