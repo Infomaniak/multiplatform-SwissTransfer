@@ -18,6 +18,8 @@
 package com.infomaniak.multiplatform_swisstransfer.jvm
 
 import com.infomaniak.multiplatform_swisstransfer.common.utils.ApiEnvironment
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadAuth
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadProgress
 import com.infomaniak.multiplatform_swisstransfer.upload.FileChunkSizeManager
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
