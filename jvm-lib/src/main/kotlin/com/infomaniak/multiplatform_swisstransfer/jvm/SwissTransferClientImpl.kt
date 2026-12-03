@@ -22,6 +22,12 @@ import com.infomaniak.multiplatform_swisstransfer.common.interfaces.upload.FileT
 import com.infomaniak.multiplatform_swisstransfer.common.interfaces.upload.UploadSessionRequest
 import com.infomaniak.multiplatform_swisstransfer.common.models.EmailLanguage
 import com.infomaniak.multiplatform_swisstransfer.common.utils.ApiEnvironment
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.CompletedTransfer
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.EmailValidationSession
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.TransferUploadOptions
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadAuth
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadFileInput
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadProgress
 import com.infomaniak.multiplatform_swisstransfer.network.ApiClientProvider
 import com.infomaniak.multiplatform_swisstransfer.network.UnauthorizedHandler
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.UploadErrorsException
