@@ -203,8 +203,9 @@ internal class SwissTransferClientImpl(
         return validationRequest.id
     }
 
-    override fun close() {
+    override fun onClose() {
         apiClientProvider.httpClient.close()
+        apiClientProvider.httpClient.engine.close()
     }
 
     private class PreparedFile(
