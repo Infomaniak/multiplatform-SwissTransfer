@@ -37,7 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class SwissTransferJvmClientTest {
+class SwissTransferClientTest {
 
     @Test
     fun uploadsFilesAsConnectedUserAndReportsProgress() = runTest {
@@ -114,7 +114,7 @@ class SwissTransferJvmClientTest {
                 }
             }
 
-            SwissTransferJvmClient.create(
+            SwissTransferClient.create(
                 environment = ApiEnvironment.Preprod,
                 engine = mockEngine,
                 fileChunkSizeManager = FileChunkSizeManager(
@@ -236,7 +236,7 @@ class SwissTransferJvmClientTest {
                 }
             }
 
-            SwissTransferJvmClient.create(
+            SwissTransferClient.create(
                 environment = ApiEnvironment.Prod,
                 engine = mockEngine,
             ).use { client ->
