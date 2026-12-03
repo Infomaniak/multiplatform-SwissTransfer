@@ -24,8 +24,6 @@ jobs:
       lib-name: "Android SwissTransfer"
       artifact-line: |
         implementation("com.infomaniak.multiplatform_swisstransfer:STCore:{VERSION}")
-        implementation("com.infomaniak.multiplatform_swisstransfer:STDatabase:{VERSION}")
-        implementation("com.infomaniak.multiplatform_swisstransfer:STNetwork:{VERSION}")
       maven-group-path: "com/infomaniak/multiplatform_swisstransfer"
     secrets:
       REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_USERNAME }}

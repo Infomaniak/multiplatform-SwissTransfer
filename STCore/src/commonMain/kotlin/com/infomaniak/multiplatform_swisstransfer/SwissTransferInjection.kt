@@ -36,6 +36,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.repositories.TransferV
 import com.infomaniak.multiplatform_swisstransfer.network.repositories.UploadV2Repository
 import com.infomaniak.multiplatform_swisstransfer.network.repositories.UserInfoRepository
 import com.infomaniak.multiplatform_swisstransfer.utils.EmailLanguageUtils
+import com.infomaniak.multiplatform_swisstransfer.upload.UploadV2Client
 
 /**
  * SwissTransferInjection is a class responsible for initializing all the classes needed
@@ -73,6 +74,7 @@ class SwissTransferInjection(
     }
     private val apiClientProvider by lazy {
         ApiClientProvider(
+            engine = httpEngine,
             userAgent = userAgent,
             currentUserId = { accountManager.currentUser?.takeIf { it is STUser.AuthUser }?.id },
             crashReport = crashReport,
@@ -81,6 +83,7 @@ class SwissTransferInjection(
     }
 
     private val uploadV2Repository by lazy { UploadV2Repository(apiClientProvider, environment, getToken) }
+    private val uploadV2Client by lazy { UploadV2Client(uploadV2Repository) }
     private val transferV2Repository by lazy { TransferV2Repository(apiClientProvider, environment, getToken) }
     private val userInfoRepository: UserInfoRepository by lazy { UserInfoRepository(apiClientProvider, environment, getToken) }
 
@@ -120,7 +123,7 @@ class SwissTransferInjection(
     val uploadV2Manager by lazy {
         UploadV2Manager(
             accountManager = accountManager,
-            uploadRepository = uploadV2Repository,
+            uploadClient = uploadV2Client,
             emailLanguageUtils = emailLanguageUtils,
             appDatabase = appDatabase,
             transferDao = appDatabase.getTransferDao(),
