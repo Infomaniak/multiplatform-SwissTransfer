@@ -19,6 +19,11 @@ package com.infomaniak.multiplatform_swisstransfer.jvm
 
 import com.infomaniak.multiplatform_swisstransfer.common.interfaces.CrashReportInterface
 import com.infomaniak.multiplatform_swisstransfer.common.utils.ApiEnvironment
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.CompletedTransfer
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.TransferUploadOptions
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadAuth
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadFileInput
+import com.infomaniak.multiplatform_swisstransfer.jvm.models.UploadProgress
 import com.infomaniak.multiplatform_swisstransfer.network.UnauthorizedHandler
 import com.infomaniak.multiplatform_swisstransfer.upload.FileChunkSizeManager
 import com.infomaniak.multiplatform_swisstransfer.upload.UploadLogger
