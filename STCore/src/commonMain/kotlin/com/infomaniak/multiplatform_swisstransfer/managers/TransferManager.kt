@@ -67,10 +67,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import com.infomaniak.multiplatform_swisstransfer.database.models.transfers.v2.DownloadManagerRef as DownloadManagerRefV2
 import com.infomaniak.multiplatform_swisstransfer.network.models.transfer.v2.TransferApi as TransferApiV2
 
@@ -83,9 +79,6 @@ class TransferManager internal constructor(
     private val appDatabase: AppDatabase,
     private val transferV2Repository: TransferV2Repository,
 ) {
-
-    private val minDurationBetweenAutoUpdates = 15.minutes
-    private var lastUpdateDate: TimeMark = TimeSource.Monotonic.markNow() - (minDurationBetweenAutoUpdates + 1.seconds)
 
     private val transferDao get() = appDatabase.getTransferDao()
 
@@ -614,8 +607,6 @@ class TransferManager internal constructor(
             )
         }
     }
-
-    private suspend fun showGuestData(): Boolean = accountManager.showGuestData.first()
 
     private fun interface AuthenticatedFlowFactory<T> {
         fun createFlowForAuthUser(userId: Long, organizationIdFlow: Flow<Long?>): Flow<T>
