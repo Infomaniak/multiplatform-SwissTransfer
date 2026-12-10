@@ -29,7 +29,12 @@ internal object ApiRoutes {
 
     fun disableLinks(): String = "disableLinks"
     fun presignedDownloadUrl(linkId: String, fileId: String) = "links/$linkId/files/$fileId"
-    fun v2DeleteTransfer(transferId: String) = "transfers/$transferId"
+
+    fun deleteTransfer(transferId: String, organizationAccountId: Long): String {
+        return "accounts/$organizationAccountId/transfers/$transferId"
+    }
+
+    fun deleteGuestTransfer(transferId: String, signature: String) = "transfers/$transferId?signature=$signature"
 
     fun generateDownloadToken() = "generateDownloadToken"
     //endregion

@@ -54,9 +54,16 @@ internal class TransferRequest(
         appendHeaders = { appendPasswordIfNeeded(password) }
     )
 
-    suspend fun deleteTransfer(transferId: String): Boolean {
+    suspend fun deleteTransfer(transferId: String, organizationAccountId: Long): Boolean {
         val response = httpClient.delete(
-            url = createV2Url(ApiRoutes.v2DeleteTransfer(transferId)),
+            url = createV2Url(ApiRoutes.deleteTransfer(transferId, organizationAccountId)),
+        )
+        return response.status.isSuccess()
+    }
+
+    suspend fun deleteGuestTransfer(transferId: String, signature: String): Boolean {
+        val response = httpClient.delete(
+            url = createV2Url(ApiRoutes.deleteGuestTransfer(transferId, signature))
         )
         return response.status.isSuccess()
     }

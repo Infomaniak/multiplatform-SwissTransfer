@@ -378,7 +378,7 @@ class TransfersTest : RobolectricTestsBase() {
         // Delete the transfer
         val transferToDelete = transferDao.transferFlow(userId, transfer.id).first()
         assertNotNull(transferToDelete)
-        transferDao.deleteTransfer(transferToDelete)
+        transferDao.deleteTransfer(transferToDelete.id)
 
         // Verify transfer and files are deleted
         val transfers = transferDao.transfersFlow(userId).first()

@@ -22,6 +22,7 @@ import com.infomaniak.multiplatform_swisstransfer.common.utils.ApiEnvironment
 import com.infomaniak.multiplatform_swisstransfer.network.ApiClientProvider
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.ApiException.ApiV2ErrorException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.ApiException.UnexpectedApiErrorFormatException
+import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.Companion.toFetchTransferException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.DownloadLimitReached
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.ExpiredDateFetchTransferException
@@ -133,18 +134,30 @@ class TransferV2Repository internal constructor(private val transferRequest: Tra
         UnexpectedApiErrorFormatException::class,
         NetworkException::class,
         UnknownException::class,
-        UnauthorizedException::class,
-        PasswordNeededFetchTransferException::class,
-        WrongPasswordFetchTransferException::class,
         NotFoundFetchTransferException::class,
-        TransferCancelledException::class,
-        ExpiredDateFetchTransferException::class,
-        DownloadLimitReached::class,
+        FetchTransferException::class,
     )
     suspend fun delete(
         transferId: String,
+        organizationAccountId: Long,
     ): Boolean = withTransferErrorHandling {
-        transferRequest.deleteTransfer(transferId)
+        transferRequest.deleteTransfer(transferId, organizationAccountId)
+    }
+
+    @Throws(
+        CancellationException::class,
+        ApiV2ErrorException::class,
+        UnexpectedApiErrorFormatException::class,
+        NetworkException::class,
+        UnknownException::class,
+        NotFoundFetchTransferException::class,
+        FetchTransferException::class,
+    )
+    suspend fun delete(
+        transferId: String,
+        signature: String,
+    ): Boolean = withTransferErrorHandling {
+        transferRequest.deleteGuestTransfer(transferId, signature)
     }
 
     private suspend fun <T> withTransferErrorHandling(block: suspend () -> T) = runCatching {
