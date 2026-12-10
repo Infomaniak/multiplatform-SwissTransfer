@@ -165,9 +165,6 @@ interface TransferDao {
     @Upsert
     suspend fun upsertFile(fileDB: FileDB)
 
-    @Delete
-    suspend fun deleteTransfer(transferDB: TransferDB)
-
     @Query("DELETE FROM TransferDB WHERE id=:transferId")
     suspend fun deleteTransfer(transferId: String)
 
