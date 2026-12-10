@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidKmpLibrary)
     kotlin("plugin.serialization") version libs.versions.kotlin
     alias(libs.plugins.skie)
     id("infomaniak.kotlinMultiplatform")
@@ -8,6 +7,8 @@ plugins {
 }
 
 kotlin {
+    jvm()
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":STCommon"))
@@ -20,15 +21,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.ktor.client.mock)
-        }
-
-        androidMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
-            implementation(libs.kotlinx.coroutines.android)
-        }
-
-        appleMain.dependencies {
-            implementation(libs.ktor.client.darwin)
         }
     }
 }

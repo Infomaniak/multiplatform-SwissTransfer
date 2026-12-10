@@ -63,7 +63,6 @@ class AttestationTokenManager(private val attestationTokenStorage: AttestationTo
         @Throws(InvalidAttestationTokenException::class)
         internal fun assertAttestationTokenValidity(attestationToken: String) {
             val tokenExpiryAt = decodeJwtToken(attestationToken)
-            @OptIn(ExperimentalTime::class)
             if (tokenExpiryAt < Clock.System.now().epochSeconds) throw InvalidAttestationTokenException("Local token is expired")
         }
 
