@@ -17,30 +17,38 @@
  */
 package com.infomaniak.multiplatform_swisstransfer.data
 
+import io.ktor.http.parseQueryString
+
 sealed class DeepLinkType {
-    data class DeleteTransfer(val uuid: String, val token: String) : DeepLinkType() {
+    /**
+     * Deletion link received by email for guest transfers, like
+     * `https://www.swisstransfer.com/transfers/{transferId}/delete?delete-signature={signature}&signature=…`
+     */
+    data class DeleteTransfer(val transferId: String, val signature: String) : DeepLinkType() {
         companion object {
-            private val REGEX = "$URL_WITH_UUID_BASE_REGEX\\?delete=(?<token>.+)$".toRegex()
+            private val REGEX = "^https://[^/]+/transfers/(?<transferId>[^/?]+)/delete\\?(?<query>.+)$".toRegex()
+            private const val SIGNATURE_PARAMETER = "delete-signature"
 
             fun fromURL(url: String): DeleteTransfer? {
                 val matchResult = REGEX.matchEntire(url) ?: return null
 
-                val uuid = matchResult.groups["uuid"]?.value ?: return null
-                val token = matchResult.groups["token"]?.value ?: return null
-                return DeleteTransfer(uuid, token)
+                val transferId = matchResult.groups["transferId"]?.value ?: return null
+                val query = matchResult.groups["query"]?.value ?: return null
+                val signature = parseQueryString(query)[SIGNATURE_PARAMETER]?.takeIf { it.isNotEmpty() } ?: return null
+                return DeleteTransfer(transferId, signature)
             }
         }
     }
 
-    data class OpenTransfer(val uuid: String) : DeepLinkType() {
+    data class OpenTransfer(val linkId: String) : DeepLinkType() {
         companion object {
-            private val REGEX = "$URL_WITH_UUID_BASE_REGEX$".toRegex()
+            private val REGEX = "^https://[^/]+/dl/(?<linkId>[^/?]+)$".toRegex()
 
             fun fromURL(url: String): OpenTransfer? {
                 val matchResult = REGEX.matchEntire(url) ?: return null
 
-                val uuid = matchResult.groups["uuid"]?.value ?: return null
-                return OpenTransfer(uuid)
+                val linkId = matchResult.groups["linkId"]?.value ?: return null
+                return OpenTransfer(linkId)
             }
         }
     }
@@ -62,8 +70,6 @@ sealed class DeepLinkType {
     }
 
     companion object {
-        private const val URL_WITH_UUID_BASE_REGEX = "^https://.+/d(?:l)?/(?<uuid>[^?]+)"
-
         fun fromURL(url: String): DeepLinkType? {
             return DeleteTransfer.fromURL(url)
                 ?: OpenTransfer.fromURL(url)
