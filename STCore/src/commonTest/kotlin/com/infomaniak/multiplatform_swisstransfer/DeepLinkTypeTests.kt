@@ -41,29 +41,43 @@ class DeepLinkTypeTests {
     @Test
     fun deleteTransfer_correctURLTest() {
         possibleURLs.forEach { url ->
-            assertIs<DeepLinkType.DeleteTransfer>(DeepLinkType.fromURL("$url/d/1234-5678-9012?delete=1234-5678-9012"))
+            assertIs<DeepLinkType.DeleteTransfer>(
+                DeepLinkType.fromURL("$url/transfers/$FAKE_UUID/delete?delete-signature=$FAKE_SIGNATURE&signature=abc")
+            )
         }
     }
 
     @Test
     fun deleteTransfer_extractedValuesTest() {
-        val token = FAKE_UUID.reversed()
-
-        val deleteTransfer = DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/d/$FAKE_UUID?delete=$token")
+        val deleteTransfer = DeepLinkType.fromURL(
+            "$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?delete-signature=$FAKE_SIGNATURE&signature=$OTHER_SIGNATURE"
+        )
         assertIs<DeepLinkType.DeleteTransfer>(deleteTransfer)
 
-        assertEquals(FAKE_UUID, deleteTransfer.uuid)
-        assertEquals(token, deleteTransfer.token)
+        assertEquals(FAKE_UUID, deleteTransfer.transferId)
+        assertEquals(FAKE_SIGNATURE, deleteTransfer.signature)
     }
 
     @Test
-    fun deleteTransfer_missingTokenTest() {
-        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/d/1234-5678-9012?delete="))
+    fun deleteTransfer_parametersOrderTest() {
+        val deleteTransfer = DeepLinkType.fromURL(
+            "$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?signature=$OTHER_SIGNATURE&delete-signature=$FAKE_SIGNATURE"
+        )
+        assertIs<DeepLinkType.DeleteTransfer>(deleteTransfer)
+
+        assertEquals(FAKE_SIGNATURE, deleteTransfer.signature)
     }
 
     @Test
-    fun deleteTransfer_incorrectURLTest() {
-        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/1234-5678-9012?delete=1234-5678-9012"))
+    fun deleteTransfer_missingSignatureTest() {
+        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?delete-signature="))
+        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?signature=$OTHER_SIGNATURE"))
+        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete"))
+    }
+
+    @Test
+    fun deleteTransfer_legacyURLTest() {
+        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/d/$FAKE_UUID?delete=$FAKE_SIGNATURE"))
     }
 
     // OpenTransfer
@@ -71,26 +85,33 @@ class DeepLinkTypeTests {
     @Test
     fun openTransfer_correctURLTest() {
         possibleURLs.forEach { url ->
-            assertIs<DeepLinkType.OpenTransfer>(DeepLinkType.fromURL("$url/d/1234-5678-9012"))
+            assertIs<DeepLinkType.OpenTransfer>(DeepLinkType.fromURL("$url/dl/$FAKE_UUID"))
         }
     }
 
     @Test
-    fun openTransfer_missingUUIDTest() {
-        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/d/"))
+    fun openTransfer_legacyURLTest() {
+        possibleURLs.forEach { url ->
+            assertNull(DeepLinkType.fromURL("$url/d/$FAKE_UUID"))
+        }
+    }
+
+    @Test
+    fun openTransfer_missingLinkIdTest() {
+        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/dl/"))
     }
 
     @Test
     fun openTransfer_incorrectURLTest() {
-        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/1234-5678-9012"))
+        assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/$FAKE_UUID"))
     }
 
     @Test
     fun openTransfer_extractedValuesTest() {
-        val openTransfer = DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/d/$FAKE_UUID")
+        val openTransfer = DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/dl/$FAKE_UUID")
         assertIs<DeepLinkType.OpenTransfer>(openTransfer)
 
-        assertEquals(FAKE_UUID, openTransfer.uuid)
+        assertEquals(FAKE_UUID, openTransfer.linkId)
     }
 
     // ImportTransferFromExtension
@@ -127,6 +148,8 @@ class DeepLinkTypeTests {
 
         private val possibleURLs = arrayOf(SWISSTRANSFER_PROD_URL, SWISSTRANSFER_PREPROD_URL, SWISSTRANSFER_RANDOM_URL)
 
-        private val FAKE_UUID = "1234-5678-9012"
+        private val FAKE_UUID = "01a25a69-70fe-7bc6-912a-7026917d51c7"
+        private const val FAKE_SIGNATURE = "ab33d9b86a867d1b31b60a224bd6dc1e792f64659e77beca19f160f6973ce76e"
+        private const val OTHER_SIGNATURE = "2b646e6a4c03ef126d3b9a3eb1abae56b2951a6d3ad1fd8d750975ae99d3bb5e"
     }
 }

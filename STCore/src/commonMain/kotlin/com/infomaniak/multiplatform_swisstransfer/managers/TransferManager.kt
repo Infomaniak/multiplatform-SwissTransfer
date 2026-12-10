@@ -41,6 +41,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.exceptions.ApiExceptio
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.ApiException.ApiV2ErrorException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.ApiException.UnexpectedApiErrorFormatException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.DownloadQuotaExceededException
+import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.DownloadLimitReached
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.ExpiredDateFetchTransferException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.NotFoundFetchTransferException
@@ -219,7 +220,7 @@ class TransferManager internal constructor(
     }
 
     /**
-     * Persists references to Android's DownloadManager IDs or removes them if the download is cancelled.
+     * Persists references to Android's DownloadManager IDs or removes them if the download is canceled.
      *
      * For each [DownloadManagerArgs] in the list:
      * - If [DownloadManagerArgs.uniqueDownloadManagerId] is null, deletes the reference
@@ -381,7 +382,7 @@ class TransferManager internal constructor(
      *
      * @return The transferId of the added transfer
      *
-     * @throws CancellationException If the operation is cancelled.
+     * @throws CancellationException If the operation is canceled.
      * @throws ApiV2ErrorException If there is an error related to the API v2 during transfer retrieval.
      * @throws UnexpectedApiErrorFormatException Unparsable api error response.
      * @throws NetworkException If there is a network issue during the transfer retrieval.
@@ -390,7 +391,7 @@ class TransferManager internal constructor(
      * @throws PasswordNeededFetchTransferException If the transfer requires a password but none was provided.
      * @throws WrongPasswordFetchTransferException If the provided password is incorrect.
      * @throws NotFoundFetchTransferException If the transfer was not found.
-     * @throws TransferCancelledException If the transfer has been cancelled.
+     * @throws TransferCancelledException If the transfer has been canceled.
      * @throws ExpiredDateFetchTransferException If the transfer is expired.
      * @throws DownloadLimitReached If the download limit has been reached.
      * @throws VirusCheckFetchTransferException If the virus check is in progress.
@@ -436,7 +437,7 @@ class TransferManager internal constructor(
      *
      * @return The [TransferUi] of the added transfer, otherwise null if the api doesn't return the transfer
      *
-     * @throws CancellationException If the operation is cancelled.
+     * @throws CancellationException If the operation is canceled.
      * @throws ApiErrorException If there is an error related to the API during transfer retrieval.
      * @throws UnexpectedApiErrorFormatException Unparsable api error response.
      * @throws NetworkException If there is a network issue during the transfer retrieval.
@@ -509,22 +510,92 @@ class TransferManager internal constructor(
     }
 
     /**
-     * Delete a transfer by its UUID.
+     * Delete a transfer by its id.
      *
-     * @param transferUUID The UUID of the transfer to be removed.
+     * @param transferId The id of the transfer to be removed.
      *
-     * @throws CancellationException If the operation is cancelled.
+     * @throws CancellationException If the operation is canceled.
      */
     @Throws(CancellationException::class)
-    suspend fun deleteTransfer(transferUUID: String): Unit = withContext(Dispatchers.Default) {
-        val transfer = transferDao.getTransfer(transferUUID) ?: return@withContext
-        transferDao.deleteTransfer(transfer)
+    suspend fun deleteTransferLocally(transferId: String): Unit = withContext(Dispatchers.Default) {
+        transferDao.deleteTransfer(transferId)
+    }
+
+    /**
+     * Delete a transfer on the backend for an authenticated user, then locally if it succeeded.
+     *
+     * @param transferId The id of the transfer to be removed.
+     * @param organizationAccountId The id of the organization account owning the transfer.
+     * @return `true` if the transfer was deleted on the backend, `false` otherwise.
+     *
+     * @throws CancellationException If the operation is canceled.
+     * @throws ApiV2ErrorException If there is an error related to the API during transfer deletion.
+     * @throws UnexpectedApiErrorFormatException Unparsable api error response.
+     * @throws NetworkException If there is a network issue during the transfer deletion.
+     * @throws UnknownException Any error not already handled by the above ones.
+     * @throws NotFoundFetchTransferException If the transfer doesn't exist.
+     * @throws FetchTransferException If the API returned another transfer-specific error.
+     */
+    @Throws(
+        CancellationException::class,
+        ApiV2ErrorException::class,
+        UnexpectedApiErrorFormatException::class,
+        NetworkException::class,
+        UnknownException::class,
+        FetchTransferException::class,
+    )
+    suspend fun deleteTransfer(
+        transferId: String,
+        organizationAccountId: Long,
+    ): Boolean = withContext(Dispatchers.Default) {
+        val deleted = try {
+            transferV2Repository.delete(transferId, organizationAccountId)
+        } catch (_: NotFoundFetchTransferException) {
+            true
+        } catch (_: ExpiredDateFetchTransferException) {
+            true
+        }
+        if (deleted) deleteTransferLocally(transferId)
+        deleted
+    }
+
+    /**
+     * Delete a guest transfer on the backend (e.g. from a deeplink), then locally if it succeeded.
+     *
+     * @param transferId The id of the transfer to be removed.
+     * @param signature The deletion signature.
+     * @return `true` if the transfer was deleted on the backend, `false` otherwise.
+     *
+     * @throws CancellationException If the operation is canceled.
+     * @throws ApiV2ErrorException If there is an error related to the API during transfer deletion.
+     * @throws UnexpectedApiErrorFormatException Unparsable api error response.
+     * @throws NetworkException If there is a network issue during the transfer deletion.
+     * @throws UnknownException Any error not already handled by the above ones.
+     * @throws NotFoundFetchTransferException If the transfer doesn't exist.
+     * @throws FetchTransferException If the API returned another transfer-specific error.
+     */
+    @Throws(
+        CancellationException::class,
+        ApiV2ErrorException::class,
+        UnexpectedApiErrorFormatException::class,
+        NetworkException::class,
+        UnknownException::class,
+        NotFoundFetchTransferException::class,
+        FetchTransferException::class,
+    )
+    suspend fun deleteGuestTransfer(
+        transferId: String,
+        signature: String,
+    ): Boolean = withContext(Dispatchers.Default) {
+        transferV2Repository.delete(transferId, signature).also { deleted ->
+            if (deleted) deleteTransferLocally(transferId)
+        }
     }
 
     /**
      * Delete Transfers that are expired since a certain amount of days.
      *
-     * @throws CancellationException If the operation is cancelled.
+     * @throws CancellationException If the operation is canceled.
      */
     @Throws(CancellationException::class)
     suspend fun deleteExpiredTransfers() = withContext(Dispatchers.Default) {

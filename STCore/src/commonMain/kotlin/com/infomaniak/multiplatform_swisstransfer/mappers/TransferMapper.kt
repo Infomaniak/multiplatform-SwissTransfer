@@ -48,6 +48,7 @@ internal suspend fun TransferDB.toTransferUi(
         files = files.map { it.toFileUi() },
         direction = this.transferDirection,
         transferStatus = this.transferStatus,
+        organizationAccountId = this.organizationAccountId,
     )
 }
 
