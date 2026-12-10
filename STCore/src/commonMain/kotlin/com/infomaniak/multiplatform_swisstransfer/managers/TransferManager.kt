@@ -542,16 +542,21 @@ class TransferManager internal constructor(
         UnexpectedApiErrorFormatException::class,
         NetworkException::class,
         UnknownException::class,
-        NotFoundFetchTransferException::class,
         FetchTransferException::class,
     )
     suspend fun deleteTransfer(
         transferId: String,
         organizationAccountId: Long,
     ): Boolean = withContext(Dispatchers.Default) {
-        transferV2Repository.delete(transferId, organizationAccountId).also { deleted ->
-            if (deleted) deleteTransferLocally(transferId)
+        val deleted = try {
+            transferV2Repository.delete(transferId, organizationAccountId)
+        } catch (_: NotFoundFetchTransferException) {
+            true
+        } catch (_: ExpiredDateFetchTransferException) {
+            true
         }
+        if (deleted) deleteTransferLocally(transferId)
+        deleted
     }
 
     /**
