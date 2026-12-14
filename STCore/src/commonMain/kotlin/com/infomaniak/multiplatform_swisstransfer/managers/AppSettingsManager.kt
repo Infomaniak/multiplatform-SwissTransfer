@@ -56,7 +56,7 @@ class AppSettingsManager internal constructor(
     val appSettings: Flow<AppSettings?> = dao.getAppSettings().transformLatest { appSettings ->
         if (appSettings != null) emit(appSettings)
         else AppSettingsDB(emailLanguage = emailLanguageUtils.getEmailLanguageFromLocale()).also {
-            dao.put(it)
+            dao.insertIfMissing(it)
             emit(it)
         }
     }.distinctUntilChanged()
