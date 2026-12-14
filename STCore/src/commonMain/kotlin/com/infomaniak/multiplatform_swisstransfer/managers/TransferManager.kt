@@ -278,7 +278,8 @@ class TransferManager internal constructor(
         WrongPasswordFetchTransferException::class,
     )
     suspend fun fetchTransfer(transferUUID: String) {
-        val transfer = transferDao.getTransfer(transferId = transferUUID) ?: return
+        val transfer = transferDao.getTransfer(transferId = transferUUID)
+            ?: throw NotFoundException("No transfer found in DB with uuid = $transferUUID")
         fetchV2Transfer(transfer)
     }
 
