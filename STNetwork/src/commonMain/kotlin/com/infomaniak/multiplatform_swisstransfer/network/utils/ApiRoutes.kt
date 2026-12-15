@@ -34,7 +34,7 @@ internal object ApiRoutes {
         return "accounts/$organizationAccountId/transfers/$transferId"
     }
 
-    fun deleteGuestTransfer(transferId: String, signature: String) = "transfers/$transferId?signature=$signature"
+    fun deleteGuestTransfer(transferId: String) = "transfers/$transferId"
 
     fun generateDownloadToken() = "generateDownloadToken"
     //endregion

@@ -66,7 +66,7 @@ internal class TransferRequest(
 
     suspend fun deleteGuestTransfer(transferId: String, signature: String): Boolean {
         val response = httpClient.delete(
-            url = createV2Url(ApiRoutes.deleteGuestTransfer(transferId, signature))
+            url = createV2Url(ApiRoutes.deleteGuestTransfer(transferId), "signature" to signature)
         )
         return response.status.isSuccess()
     }
