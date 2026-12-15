@@ -35,4 +35,5 @@ data class TransferUi(
     val files: List<FileUi>,
     val direction: TransferDirection? = null,
     val transferStatus: TransferStatus? = null,
+    val organizationAccountId: Long? = null,
 )

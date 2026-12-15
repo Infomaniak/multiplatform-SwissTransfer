@@ -17,6 +17,9 @@
  */
 package com.infomaniak.multiplatform_swisstransfer.network
 
+import com.infomaniak.multiplatform_swisstransfer.common.interfaces.BreadcrumbType
+import com.infomaniak.multiplatform_swisstransfer.common.interfaces.CrashReportInterface
+import com.infomaniak.multiplatform_swisstransfer.common.interfaces.CrashReportLevel
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.ApiException
 import com.infomaniak.multiplatform_swisstransfer.network.exceptions.NetworkException
 import com.infomaniak.multiplatform_swisstransfer.network.models.ApiError
@@ -24,6 +27,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.utils.CONTENT_REQUEST_
 import com.infomaniak.multiplatform_swisstransfer.network.utils.decode
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.delete
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -38,6 +42,8 @@ import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.expect
 
 class ApiClientProviderTest {
@@ -110,6 +116,123 @@ class ApiClientProviderTest {
         val exception = result.exceptionOrNull()
         assertEquals(NetworkException::class, exception!!::class)
         assertEquals(IOException::class, exception.cause!!::class)
+    }
+
+    @Test
+    fun signatureQueryParameterIsRedactedInBreadcrumbWhilePreservedInRequest() = runBlocking {
+        val recordedBreadcrumbs = mutableListOf<Map<String, String>?>()
+        var capturedRequestQuery: String? = null
+        val engine = MockEngine { request ->
+            capturedRequestQuery = request.url.encodedQuery
+            respond(
+                content = "",
+                status = HttpStatusCode.NoContent,
+                headers = headersOf(CONTENT_REQUEST_ID_HEADER to listOf(TEST_CONTENT_REQUEST_ID)),
+            )
+        }
+        val apiClientProvider = ApiClientProvider(
+            engine = engine,
+            userAgent = TEST_USER_AGENT,
+            crashReport = FakeCrashReport(recordedBreadcrumbs),
+        )
+
+        apiClientProvider.httpClient.delete(Url("https://swisstransfer.com/api/1/transfers/abc?signature=secret-sig"))
+
+        assertEquals("signature=secret-sig", capturedRequestQuery)
+        val breadcrumbData = recordedBreadcrumbs.single()!!
+        assertEquals("signature=REDACTED", breadcrumbData["http.query"])
+        assertFalse(breadcrumbData["http.query"]!!.contains("secret-sig"))
+    }
+
+    @Test
+    fun signatureQueryParameterIsRedactedWhilePreservingOtherQueryParameters() = runBlocking {
+        val recordedBreadcrumbs = mutableListOf<Map<String, String>?>()
+        val engine = MockEngine {
+            respond(
+                content = "",
+                status = HttpStatusCode.OK,
+                headers = headersOf(CONTENT_REQUEST_ID_HEADER to listOf(TEST_CONTENT_REQUEST_ID)),
+            )
+        }
+        val apiClientProvider = ApiClientProvider(
+            engine = engine,
+            userAgent = TEST_USER_AGENT,
+            crashReport = FakeCrashReport(recordedBreadcrumbs),
+        )
+
+        apiClientProvider.httpClient.delete(
+            Url("https://swisstransfer.com/api/1/transfers/abc?with=transfer&Signature=secret-sig")
+        )
+
+        val breadcrumbData = recordedBreadcrumbs.single()!!
+        assertEquals("with=transfer&Signature=REDACTED", breadcrumbData["http.query"])
+    }
+
+    @Test
+    fun signatureQueryParameterIsRedactedInBreadcrumbOnErrorResponse() = runBlocking {
+        val recordedBreadcrumbs = mutableListOf<Map<String, String>?>()
+        val engine = MockEngine {
+            respond(
+                content = """{"result":"error","error":{"code":"not_found","description":"Transfer not found"}}""",
+                status = HttpStatusCode.NotFound,
+                headers = headersOf(
+                    HttpHeaders.ContentType to listOf("application/json"),
+                    CONTENT_REQUEST_ID_HEADER to listOf(TEST_CONTENT_REQUEST_ID),
+                ),
+            )
+        }
+        val apiClientProvider = ApiClientProvider(
+            engine = engine,
+            userAgent = TEST_USER_AGENT,
+            crashReport = FakeCrashReport(recordedBreadcrumbs),
+        )
+
+        runCatching {
+            apiClientProvider.httpClient.delete(Url("https://swisstransfer.com/api/1/transfers/abc?signature=secret-sig"))
+        }
+
+        val breadcrumbData = recordedBreadcrumbs.single()!!
+        assertEquals("signature=REDACTED", breadcrumbData["http.query"])
+        assertFalse(breadcrumbData["http.query"]!!.contains("secret-sig"))
+    }
+
+    @Test
+    fun breadcrumbOmitsHttpQueryWhenNoQueryParametersPresent() = runBlocking {
+        val recordedBreadcrumbs = mutableListOf<Map<String, String>?>()
+        val engine = MockEngine {
+            respond(
+                content = "",
+                status = HttpStatusCode.NoContent,
+                headers = headersOf(CONTENT_REQUEST_ID_HEADER to listOf(TEST_CONTENT_REQUEST_ID)),
+            )
+        }
+        val apiClientProvider = ApiClientProvider(
+            engine = engine,
+            userAgent = TEST_USER_AGENT,
+            crashReport = FakeCrashReport(recordedBreadcrumbs),
+        )
+
+        apiClientProvider.httpClient.delete(Url("https://swisstransfer.com/api/1/transfers/abc"))
+
+        val breadcrumbData = recordedBreadcrumbs.single()!!
+        assertNull(breadcrumbData["http.query"])
+    }
+
+    private class FakeCrashReport(
+        private val breadcrumbs: MutableList<Map<String, String>?>,
+    ) : CrashReportInterface {
+        override fun addBreadcrumb(
+            message: String,
+            category: String,
+            level: CrashReportLevel,
+            type: BreadcrumbType,
+            data: Map<String, String>?,
+        ) {
+            breadcrumbs.add(data)
+        }
+
+        override fun capture(message: String, error: Throwable, data: Map<String, String>?) = Unit
+        override fun capture(message: String, data: Map<String, String>?, level: CrashReportLevel?) = Unit
     }
 
     private suspend inline fun <reified R> post(apiClientProvider: ApiClientProvider, url: Url, data: Any?): R {
