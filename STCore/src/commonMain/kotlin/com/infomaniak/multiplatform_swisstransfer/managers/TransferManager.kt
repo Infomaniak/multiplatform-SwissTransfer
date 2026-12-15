@@ -534,7 +534,6 @@ class TransferManager internal constructor(
      * @throws UnexpectedApiErrorFormatException Unparsable api error response.
      * @throws NetworkException If there is a network issue during the transfer deletion.
      * @throws UnknownException Any error not already handled by the above ones.
-     * @throws NotFoundFetchTransferException If the transfer doesn't exist.
      * @throws FetchTransferException If the API returned another transfer-specific error.
      */
     @Throws(
@@ -572,7 +571,6 @@ class TransferManager internal constructor(
      * @throws UnexpectedApiErrorFormatException Unparsable api error response.
      * @throws NetworkException If there is a network issue during the transfer deletion.
      * @throws UnknownException Any error not already handled by the above ones.
-     * @throws NotFoundFetchTransferException If the transfer doesn't exist.
      * @throws FetchTransferException If the API returned another transfer-specific error.
      */
     @Throws(
@@ -581,16 +579,21 @@ class TransferManager internal constructor(
         UnexpectedApiErrorFormatException::class,
         NetworkException::class,
         UnknownException::class,
-        NotFoundFetchTransferException::class,
         FetchTransferException::class,
     )
     suspend fun deleteGuestTransfer(
         transferId: String,
         signature: String,
     ): Boolean = withContext(Dispatchers.Default) {
-        transferV2Repository.delete(transferId, signature).also { deleted ->
-            if (deleted) deleteTransferLocally(transferId)
+        val deleted = try {
+            transferV2Repository.delete(transferId, signature)
+        } catch (_: NotFoundFetchTransferException) {
+            true
+        } catch (_: ExpiredDateFetchTransferException) {
+            true
         }
+        if (deleted) deleteTransferLocally(transferId)
+        deleted
     }
 
     /**
