@@ -18,6 +18,9 @@ kotlin {
             implementation(libs.ktor.client.encoding)
             api(libs.kotlinx.serialization.json)
         }
+        appleMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.ktor.client.mock)
