@@ -33,10 +33,13 @@ class SharedApiUrlCreator internal constructor(private val environment: ApiEnvir
      */
     fun shareTransferV2Url(linkUUID: String) = SharedApiV2Routes.shareTransfer(environment, linkUUID)
 
-    @Throws(CancellationException::class)
+    @Throws(IllegalArgumentException::class)
     fun downloadFileUrl(transfer: TransferUi, fileUUID: String): String = SharedApiV2Routes.downloadFile(
         environment = environment,
-        linkId = transfer.linkId!!, // Should never be null for non-pending upload v2 transfers
+        linkId = requireNotNull(transfer.linkId) {
+            // Should never be null for non-pending upload v2 transfers
+            "linkId of the passed transfer is null. Pending uploads are not supported."
+        },
         fileId = fileUUID
     )
 
