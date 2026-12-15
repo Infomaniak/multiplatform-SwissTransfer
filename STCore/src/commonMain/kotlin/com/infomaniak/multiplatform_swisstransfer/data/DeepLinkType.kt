@@ -26,7 +26,7 @@ sealed class DeepLinkType {
      */
     data class DeleteTransfer(val transferId: String, val signature: String) : DeepLinkType() {
         companion object {
-            private val REGEX = "^https://[^/]+/transfers/(?<transferId>[^/?]+)/delete\\?(?<query>.+)$".toRegex()
+            private val REGEX = "^https://[^/]+/transfers/(?<transferId>[^/?#]+)/delete\\?(?<query>[^#]+)(?:#.*)?$".toRegex()
             private const val SIGNATURE_PARAMETER = "delete-signature"
 
             fun fromURL(url: String): DeleteTransfer? {

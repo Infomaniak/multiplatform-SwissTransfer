@@ -76,6 +76,32 @@ class DeepLinkTypeTests {
     }
 
     @Test
+    fun deleteTransfer_fragmentTest() {
+        val lastParamWithFragment = DeepLinkType.fromURL(
+            "$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?delete-signature=$FAKE_SIGNATURE#confirmation"
+        )
+        assertIs<DeepLinkType.DeleteTransfer>(lastParamWithFragment)
+        assertEquals(FAKE_UUID, lastParamWithFragment.transferId)
+        assertEquals(FAKE_SIGNATURE, lastParamWithFragment.signature)
+
+        val middleParamWithFragment = DeepLinkType.fromURL(
+            "$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?delete-signature=$FAKE_SIGNATURE&signature=$OTHER_SIGNATURE#confirmation"
+        )
+        assertIs<DeepLinkType.DeleteTransfer>(middleParamWithFragment)
+        assertEquals(FAKE_SIGNATURE, middleParamWithFragment.signature)
+
+        val emptyFragment = DeepLinkType.fromURL(
+            "$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?delete-signature=$FAKE_SIGNATURE#"
+        )
+        assertIs<DeepLinkType.DeleteTransfer>(emptyFragment)
+        assertEquals(FAKE_SIGNATURE, emptyFragment.signature)
+
+        assertNull(
+            DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/transfers/$FAKE_UUID/delete?#delete-signature=$FAKE_SIGNATURE")
+        )
+    }
+
+    @Test
     fun deleteTransfer_legacyURLTest() {
         assertNull(DeepLinkType.fromURL("$SWISSTRANSFER_PROD_URL/d/$FAKE_UUID?delete=$FAKE_SIGNATURE"))
     }
