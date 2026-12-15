@@ -35,9 +35,7 @@ private fun KotlinMultiplatformExtension.setup(
     project: Project,
     stMultiplatformExtension: STMultiplatformExtension
 ) {
-
-    // Do not generate source code for all platforms, only for Android
-    withSourcesJar(publish = false)
+    withSourcesJar(publish = true)
     // Targets
     // The Android target is created by the com.android.kotlin.multiplatform.library plugin (see configureAndroid).
     val xcframeworkName = project.name
