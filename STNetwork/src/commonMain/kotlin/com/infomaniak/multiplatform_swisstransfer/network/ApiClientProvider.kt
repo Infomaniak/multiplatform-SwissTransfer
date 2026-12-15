@@ -40,7 +40,10 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.request
+import io.ktor.http.Parameters
+import io.ktor.http.Url
 import io.ktor.http.contentLength
+import io.ktor.http.formUrlEncode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.util.network.UnresolvedAddressException
 import io.ktor.utils.io.CancellationException
@@ -170,7 +173,7 @@ class ApiClientProvider internal constructor(
             put("url", "${requestUrl.protocol.name}://${requestUrl.host}${requestUrl.encodedPath}")
             put("method", response.request.method.value)
             put("status_code", "$statusCode")
-            if (requestUrl.encodedQuery.isNotEmpty()) put("http.query", requestUrl.encodedQuery)
+            requestUrl.sanitizedEncodedQuery()?.let { put("http.query", it) }
             put("request_id", requestContextId)
             put("http.start_timestamp", "${response.requestTime.timestamp}")
             put("http.end_timestamp", "${response.responseTime.timestamp}")
@@ -185,10 +188,26 @@ class ApiClientProvider internal constructor(
         )
     }
 
+    private fun Url.sanitizedEncodedQuery(): String? {
+        if (encodedQuery.isEmpty()) return null
+        val sanitized = Parameters.build {
+            parameters.forEach { name, values ->
+                if (redactedQueryParameters.any { name.contains(it, ignoreCase = true) }) {
+                    append(name, REDACTED_QUERY_VALUE)
+                } else {
+                    appendAll(name, values)
+                }
+            }
+        }.formUrlEncode()
+        return sanitized.ifEmpty { null }
+    }
+
     private fun Throwable.isRetryableNetworkException() = this is IOException
 
     companion object {
         private const val MAX_RETRY = 3
+        private const val REDACTED_QUERY_VALUE = "REDACTED"
+        private val redactedQueryParameters = setOf("signature")
 
         //TODO[API-V2]: Delete once the v1 api has been removed
         private fun String.isFromApiV2() = contains("api/1")
