@@ -18,8 +18,9 @@
 package com.infomaniak.multiplatform_swisstransfer.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import com.infomaniak.multiplatform_swisstransfer.common.models.DownloadLimit
 import com.infomaniak.multiplatform_swisstransfer.common.models.EmailLanguage
 import com.infomaniak.multiplatform_swisstransfer.common.models.Theme
@@ -34,8 +35,8 @@ interface AppSettingsDao {
     @Query("SELECT * FROM AppSettingsDB LIMIT 1")
     fun getAppSettings(): Flow<AppSettingsDB?>
 
-    @Upsert
-    suspend fun put(appSettingsDB: AppSettingsDB)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfMissing(appSettingsDB: AppSettingsDB)
 
     @Query("SELECT idOfAccountWithGuestData FROM AppSettingsDB LIMIT 1")
     suspend fun idOfAccountWithGuestData(): Long?

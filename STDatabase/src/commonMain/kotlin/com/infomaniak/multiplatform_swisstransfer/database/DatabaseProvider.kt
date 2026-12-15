@@ -49,6 +49,9 @@ expect class DatabaseProvider {
     constructor(databaseConfig: DatabaseConfig)
 
     internal fun getRoomDatabaseBuilder(inMemory: Boolean): RoomDatabase.Builder<AppDatabase>
+
+    /** Deletes the files of the legacy Realm databases, if any. Blocking, performs I/O. */
+    internal fun deleteLegacyRealmFiles()
 }
 
 fun DatabaseProvider.getAppDatabase(
@@ -59,6 +62,7 @@ fun DatabaseProvider.getAppDatabase(
         .setDriver(driver)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
+        .also { if (!inMemory) deleteLegacyRealmFilesInBackground() }
 }
 
 internal const val DB_VERSION = 6

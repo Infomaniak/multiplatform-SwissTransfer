@@ -19,6 +19,8 @@ package com.infomaniak.multiplatform_swisstransfer.database
 
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSFileManager
 
 actual class DatabaseProvider actual constructor(val databaseConfig: DatabaseConfig) {
     actual fun getRoomDatabaseBuilder(inMemory: Boolean): RoomDatabase.Builder<AppDatabase> {
@@ -27,6 +29,18 @@ actual class DatabaseProvider actual constructor(val databaseConfig: DatabaseCon
             else -> Room.databaseBuilder<AppDatabase>(
                 name = databaseConfig.databaseNameOrPath,
             )
+        }
+    }
+
+    // The iOS app stores the Room database in the same directory the Realm databases were in.
+    @OptIn(ExperimentalForeignApi::class)
+    internal actual fun deleteLegacyRealmFiles() {
+        val directory = databaseConfig.databaseNameOrPath.substringBeforeLast('/', missingDelimiterValue = "")
+        if (directory.isEmpty()) return
+        val fileManager = NSFileManager.defaultManager
+        val fileNames = fileManager.contentsOfDirectoryAtPath(directory, error = null) ?: return
+        fileNames.filterIsInstance<String>().filter(::isLegacyRealmFileName).forEach { fileName ->
+            fileManager.removeItemAtPath("$directory/$fileName", error = null)
         }
     }
 }

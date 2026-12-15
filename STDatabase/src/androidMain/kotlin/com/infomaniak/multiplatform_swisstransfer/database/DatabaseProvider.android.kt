@@ -31,4 +31,9 @@ actual class DatabaseProvider actual constructor(val databaseConfig: DatabaseCon
             )
         }
     }
+
+    // Realm used the default directory, which is the app's files directory on Android.
+    internal actual fun deleteLegacyRealmFiles() {
+        appCtx.filesDir.listFiles { file -> isLegacyRealmFileName(file.name) }?.forEach { it.deleteRecursively() }
+    }
 }
