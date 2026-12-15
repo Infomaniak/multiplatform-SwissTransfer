@@ -25,6 +25,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.requests.BaseRequest
 import com.infomaniak.multiplatform_swisstransfer.network.utils.ApiRoutes
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
+import io.ktor.client.request.headers
 import io.ktor.http.HeadersBuilder
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
@@ -57,7 +58,9 @@ internal class TransferRequest(
     suspend fun deleteTransfer(transferId: String, organizationAccountId: Long): Boolean {
         val response = httpClient.delete(
             url = createV2Url(ApiRoutes.deleteTransfer(transferId, organizationAccountId)),
-        )
+        ) {
+            headers { appendBearer() }
+        }
         return response.status.isSuccess()
     }
 
