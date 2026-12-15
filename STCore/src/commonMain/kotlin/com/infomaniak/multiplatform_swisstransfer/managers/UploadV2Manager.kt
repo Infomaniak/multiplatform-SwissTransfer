@@ -75,7 +75,7 @@ import kotlin.time.Instant
  * @property appDatabase The provider for managing Room database operations.
  * @property transferDao The DAO for performing database operations on transfers.
  */
-class UploadV2Manager(
+class UploadV2Manager internal constructor(
     private val accountManager: AccountManager,
     private val uploadClient: UploadV2Client,
     private val emailLanguageUtils: EmailLanguageUtils,
