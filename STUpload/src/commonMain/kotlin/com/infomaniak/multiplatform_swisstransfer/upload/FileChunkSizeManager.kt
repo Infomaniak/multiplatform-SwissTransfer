@@ -48,7 +48,7 @@ class FileChunkSizeManager(
      * @throws AllowedFileSizeExceededException
      */
     private fun computeChunkSize(fileSize: Long): Long {
-        var fileChunkSize = ceil(fileSize.toDouble() / optimalTotalChunks).toLong()
+        var fileChunkSize = ceil(fileSize.toDouble() / min(optimalTotalChunks, maxChunkCount)).toLong()
 
         if (fileChunkSize > chunkMaxSize) {
             fileChunkSize = ceil(fileSize.toDouble() / maxChunkCount).toLong()
