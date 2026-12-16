@@ -96,6 +96,7 @@ sealed class SwissTransferClient : Closeable {
         uploadPaths(files = files, auth = auth, options = options, onProgress = onProgress::accept)
     }
 
+    @JvmSynthetic
     suspend fun uploadPaths(
         files: List<Path>,
         auth: UploadAuth,
