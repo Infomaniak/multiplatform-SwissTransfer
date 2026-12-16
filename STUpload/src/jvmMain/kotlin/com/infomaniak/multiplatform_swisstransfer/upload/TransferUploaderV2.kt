@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.invoke
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlin.concurrent.atomics.AtomicLong
@@ -76,6 +77,8 @@ class TransferUploaderV2(
         }
     }
 
+    private val singleUploadOperationMutex = Mutex()
+
     private val uploadedBytes = AtomicLong(value = 0)
     private val uploadedBytesUpdates = MutableSharedFlow<Unit>(extraBufferCapacity = 1, replay = 1).also {
         it.tryEmit(Unit)
@@ -110,6 +113,7 @@ class TransferUploaderV2(
     suspend fun uploadRemainderOrThrow(
         onUploadedBytesChanged: (uploadedBytes: Long) -> Unit = {},
     ): TransferUploadResult = coroutineScope {
+        check(singleUploadOperationMutex.tryLock()) { "Concurrent calls not supported." }
         val progressJob = launch {
             uploadedBytesUpdates.collect {
                 onUploadedBytesChanged(uploadedBytes.load())
@@ -120,6 +124,7 @@ class TransferUploaderV2(
                 onUploadedBytesChanged(uploadedBytes.load())
             }
         } finally {
+            singleUploadOperationMutex.unlock()
             progressJob.cancel()
         }
     }
