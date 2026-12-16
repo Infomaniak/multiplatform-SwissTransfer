@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class TransferUploaderV2Test {
@@ -200,6 +201,111 @@ class TransferUploaderV2Test {
             assertEquals(1, chunk1Attempts.get())
             assertEquals(2, chunk2Attempts.get())
             assertEquals(content.size.toLong(), lastUploaded)
+        } finally {
+            Files.deleteIfExists(tempFile)
+        }
+    }
+
+    @Test
+    fun retriesFileFinalizationUntilItSucceedsWithoutReuploadingChunks() = runTest {
+        val tempFile = Files.createTempFile("st-upload-finalize-retry-", ".bin")
+        try {
+            val content = ByteArray(1500) { (it % 127).toByte() }
+            Files.write(tempFile, content)
+
+            val chunkUploadAttempts = AtomicInteger(0)
+            val fileFinalizeAttempts = AtomicInteger(0)
+            val transferFinalizeAttempts = AtomicInteger(0)
+            val finalizedEtags = mutableListOf<ChunkEtag>()
+            var beforeFileCalls = 0
+
+            val backend = object : ChunkedUploadBackend {
+                override suspend fun uploadFileChunk(
+                    transferId: String,
+                    fileId: String,
+                    chunkIndex: Int,
+                    data: OutgoingContent.WriteChannelContent,
+                    onUpload: suspend (bytesSentTotal: Long, chunkSize: Long) -> Unit,
+                ): String {
+                    chunkUploadAttempts.incrementAndGet()
+                    val bytes = readOutgoingContent(data)
+                    onUpload(bytes.size.toLong(), bytes.size.toLong())
+                    return "etag-$chunkIndex"
+                }
+
+                override suspend fun finalizeFileUploadedInChunks(
+                    transferId: String,
+                    fileId: String,
+                    etags: List<ChunkEtag>,
+                ) {
+                    if (fileFinalizeAttempts.incrementAndGet() == 1) {
+                        throw NetworkException("File finalization failed", null)
+                    }
+                    finalizedEtags.addAll(etags)
+                }
+
+                override suspend fun finalizeTransferAndGetLinkUuid(
+                    transferId: String,
+                    organizationAccountId: Long?,
+                ): String {
+                    if (transferFinalizeAttempts.incrementAndGet() == 1) {
+                        throw NetworkException("Transfer finalization failed", null)
+                    }
+                    return "link-finalized"
+                }
+            }
+
+            val transfer = TransferApi(
+                id = "transfer-finalize-retry",
+                createdAt = 0L,
+                expiresAt = 100L,
+                files = listOf(FileApi(id = "file-1", path = "finalize.bin", size = content.size.toLong())),
+                totalSize = content.size.toLong(),
+            )
+
+            val uploader = TransferUploaderV2(
+                files = listOf(
+                    FileUploadSource(
+                        size = content.size.toLong(),
+                        openChunkContent = { offset, length -> tempFile.toOutgoingContent(offset, length) },
+                    )
+                ),
+                uploadBackend = backend,
+                transfer = transfer,
+                organizationAccountId = null,
+                fileChunkSizeManager = FileChunkSizeManager(
+                    chunkMinSize = 1000L,
+                    chunkMaxSize = 1000L,
+                    maxChunkCount = 10,
+                    maxParallelChunks = 1,
+                ),
+                beforeFileUpload = { _, _ -> beforeFileCalls++ },
+            )
+
+            assertFailsWith<NetworkException> {
+                uploader.uploadRemainderOrThrow()
+            }
+            assertEquals(2, chunkUploadAttempts.get())
+            assertEquals(1, beforeFileCalls)
+            assertEquals(1, fileFinalizeAttempts.get())
+            assertEquals(0, transferFinalizeAttempts.get())
+
+            assertFailsWith<NetworkException> {
+                uploader.uploadRemainderOrThrow()
+            }
+            assertEquals(2, chunkUploadAttempts.get())
+            assertEquals(1, beforeFileCalls)
+            assertEquals(2, fileFinalizeAttempts.get())
+            assertEquals(1, transferFinalizeAttempts.get())
+
+            val result = uploader.uploadRemainderOrThrow()
+            assertEquals(TransferUploadResult(transferId = "transfer-finalize-retry", linkId = "link-finalized"), result)
+            assertEquals(2, chunkUploadAttempts.get())
+            assertEquals(1, beforeFileCalls)
+            assertEquals(2, fileFinalizeAttempts.get())
+            assertEquals(2, transferFinalizeAttempts.get())
+            assertEquals(listOf(1, 2), finalizedEtags.map { it.chunkIndex })
+            assertEquals(listOf("etag-1", "etag-2"), finalizedEtags.map { it.etag })
         } finally {
             Files.deleteIfExists(tempFile)
         }

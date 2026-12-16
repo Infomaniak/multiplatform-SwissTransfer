@@ -98,6 +98,7 @@ class TransferUploaderV2(
     ) {
         val chunksEtags = Array<ChunkEtag?>(chunkConfig.totalChunks) { null }
         var beforeFileUploadCalled = false
+        var isUploadFinalized = false
     }
 
     /**
@@ -139,8 +140,7 @@ class TransferUploaderV2(
     }
 
     private suspend fun uploadFileIfNeeded(metadata: FileToUploadMetaData) {
-        val allChunksUploaded = metadata.chunksEtags.none { it == null }
-        if (allChunksUploaded) return
+        if (metadata.isUploadFinalized) return
 
         val fileUUID: String = metadata.uuid
         log(UploadLogLevel.INFO, "start upload file $fileUUID, with size ${metadata.file.size}")
@@ -176,6 +176,7 @@ class TransferUploaderV2(
             }.awaitAll().sortedBy { it.chunkIndex }
         }
         uploadBackend.finalizeFileUploadedInChunks(transfer.id, metadata.uuid, etags)
+        metadata.isUploadFinalized = true
     }
 
     private suspend fun uploadChunkIfNeeded(metadata: FileToUploadMetaData, chunkIndex: Int, isLastChunk: Boolean): ChunkEtag {
