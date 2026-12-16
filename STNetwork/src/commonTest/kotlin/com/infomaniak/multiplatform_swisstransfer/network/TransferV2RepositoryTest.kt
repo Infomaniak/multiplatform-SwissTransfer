@@ -22,6 +22,7 @@ import com.infomaniak.multiplatform_swisstransfer.network.models.ApiResponseV2Su
 import com.infomaniak.multiplatform_swisstransfer.network.models.transfer.v2.TransferApi
 import com.infomaniak.multiplatform_swisstransfer.network.repositories.TransferV2Repository
 import com.infomaniak.multiplatform_swisstransfer.network.utils.ApiUrlMatcher
+import io.ktor.client.engine.mock.MockEngine
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.MissingFieldException
 import kotlin.test.Test
@@ -32,12 +33,12 @@ import kotlin.test.assertNull
 
 class TransferV2RepositoryTest {
 
-    private val apiClientProvider = ApiClientProvider()
+    private val apiClientProvider = ApiClientProvider(MockEngine { error("Unexpected request: ${it.url}") })
     private val transferRepository = TransferV2Repository(
         apiClientProvider = apiClientProvider,
         environment = ApiEnvironment.Preprod,
         token = { "dummy_token" }
-    ) // TODO: Use mock client
+    )
 
     @Test
     fun canExtractLinkUUIDFromUrl() {

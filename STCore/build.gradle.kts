@@ -9,7 +9,11 @@ plugins {
 private val commonProject = project(":STCommon")
 
 kotlinMultiplatformConfig {
-    appleExportedProjects = listOf(commonProject)
+    appleExportedProjects = listOf(
+        commonProject,
+        project(":STNetwork"),
+        project(":STDatabase"),
+    )
 }
 
 kotlin {
@@ -18,8 +22,15 @@ kotlin {
             api(commonProject)
             api(libs.ktor.client.core)
             api(libs.compose.runtime.annotations)
-            implementation(project(":STDatabase"))
-            implementation(project(":STNetwork"))
+            api(project(":STDatabase"))
+            api(project(":STNetwork"))
+            implementation(project(":STUpload"))
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        appleMain.dependencies {
+            implementation(libs.ktor.client.darwin)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
