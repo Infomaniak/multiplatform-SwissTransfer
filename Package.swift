@@ -13,8 +13,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "Core",
-            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/12.1.0/STCore.xcframework.zip",
-            checksum: "a33aae6f3bbd121bbfc7f73b66cfe7de3369f7ad868e7b5488e194a764e4443b"
+            url: "https://github.com/Infomaniak/multiplatform-SwissTransfer/releases/download/13.0.0/STCore.xcframework.zip",
+            checksum: "beeab10f8323a8ffef187482a7cfb3e698b848b7b21e064f67eaa04bd168c94d"
         ),
     ]
 )
