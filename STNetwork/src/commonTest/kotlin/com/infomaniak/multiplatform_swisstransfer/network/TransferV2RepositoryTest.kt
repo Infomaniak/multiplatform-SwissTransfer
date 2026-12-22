@@ -18,11 +18,16 @@
 package com.infomaniak.multiplatform_swisstransfer.network
 
 import com.infomaniak.multiplatform_swisstransfer.common.utils.ApiEnvironment
+import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.NotFoundFetchTransferException
 import com.infomaniak.multiplatform_swisstransfer.network.models.ApiResponseV2Success
 import com.infomaniak.multiplatform_swisstransfer.network.models.transfer.v2.TransferApi
 import com.infomaniak.multiplatform_swisstransfer.network.repositories.TransferV2Repository
 import com.infomaniak.multiplatform_swisstransfer.network.utils.ApiUrlMatcher
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.MissingFieldException
 import kotlin.test.Test
@@ -45,6 +50,47 @@ class TransferV2RepositoryTest {
         val url = "https://www.swisstransfer.com/d/fa7d299d-1001-4668-83a4-2a9b61aa59e8"
         val result = ApiUrlMatcher.extractUUID(url)
         assertEquals("fa7d299d-1001-4668-83a4-2a9b61aa59e8", result)
+    }
+
+    @Test
+    fun fetchesMetadataWithTheOriginalUuidAndRequestParameters() = runBlocking {
+        val linkId = "01a25A69-70fe-7bc6-912a-7026917d51C7"
+        val environment = ApiEnvironment.Preprod
+        val engine = MockEngine { request ->
+            assertEquals("${environment.baseUrlV2}/api/1/links/$linkId?with=transfer", request.url.toString())
+            assertEquals("dummy-password", request.headers["Transfer-Password"])
+            respond(
+                content = """
+                    {
+                      "result": "success",
+                      "data": {
+                        "id": "$linkId",
+                        "report_url": "https://example.invalid/report",
+                        "transfer": { "id": "test", "created_at": 1, "expires_at": 2, "files": [], "total_size": 0 }
+                      }
+                    }
+                """.trimIndent(),
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val provider = ApiClientProvider(engine)
+        try {
+            val repository = TransferV2Repository(provider, environment, token = { null })
+            assertEquals(linkId, repository.getTransferByLinkUUID(linkId, "dummy-password").linkId)
+        } finally {
+            provider.httpClient.close()
+            engine.close()
+        }
+    }
+
+    @Test
+    fun rejectsMalformedLinkUuidsBeforeSendingARequest() = runBlocking {
+        val invalidIds = listOf("", "not-a-uuid", "01a25a69-70fe-7bc6-912a-7026917d51c", "example/segment")
+        for (linkId in invalidIds) {
+            assertFailsWith<NotFoundFetchTransferException> {
+                transferRepository.getTransferByLinkUUID(linkId, password = null)
+            }
+        }
     }
 
     @Test

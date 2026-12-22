@@ -63,6 +63,10 @@ class TransferV2Repository internal constructor(private val transferRequest: Tra
         token: () -> String?,
     ) : this(TransferRequest(environment, json, httpClient, token))
 
+    /**
+     * Fetches metadata for a link UUID in hyphenated hexadecimal form.
+     * @throws NotFoundFetchTransferException if the link UUID is malformed or the transfer is not found.
+     */
     @Throws(
         CancellationException::class,
         ApiV2ErrorException::class,
