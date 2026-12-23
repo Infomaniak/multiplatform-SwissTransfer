@@ -18,6 +18,7 @@
 package com.infomaniak.multiplatform_swisstransfer.network.requests.v2
 
 import com.infomaniak.multiplatform_swisstransfer.common.utils.ApiEnvironment
+import com.infomaniak.multiplatform_swisstransfer.network.exceptions.FetchTransferException.NotFoundFetchTransferException
 import com.infomaniak.multiplatform_swisstransfer.network.models.ApiResponseV2Success
 import com.infomaniak.multiplatform_swisstransfer.network.models.transfer.v2.TransferLinkResponse
 import com.infomaniak.multiplatform_swisstransfer.network.models.upload.response.v2.PresignedUrlResponse
@@ -38,8 +39,10 @@ internal class TransferRequest(
 ) : BaseRequest(environment, json, httpClient, token) {
 
     suspend fun getTransfer(linkUUID: String, password: String? = null): ApiResponseV2Success<TransferLinkResponse> {
+        if (!LINK_UUID_PATTERN.matches(linkUUID)) throw NotFoundFetchTransferException(requestContextId = "")
+
         return get(
-            url = createV2Url(ApiRoutes.getTransfer(linkUUID), "with" to "transfer"),
+            url = createV2Url(ApiRoutes.transferLinks, "with" to "transfer", pathSegment = linkUUID),
             appendHeaders = {
                 appendPasswordIfNeeded(password)
             }
@@ -75,5 +78,9 @@ internal class TransferRequest(
         if (password?.isNotEmpty() == true) {
             append("Transfer-Password", password)
         }
+    }
+
+    private companion object {
+        val LINK_UUID_PATTERN = Regex("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
     }
 }

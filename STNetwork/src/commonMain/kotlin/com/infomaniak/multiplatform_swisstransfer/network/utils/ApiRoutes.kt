@@ -25,7 +25,7 @@ internal object ApiRoutes {
     fun apiBaseUrlV2(environment: ApiEnvironment) = "${environment.baseUrlV2}/api/1/"
 
     //region Transfer
-    fun getTransfer(linkUUID: String): String = "links/$linkUUID"
+    const val transferLinks = "links"
 
     fun disableLinks(): String = "disableLinks"
     fun presignedDownloadUrl(linkId: String, fileId: String) = "links/$linkId/files/$fileId"

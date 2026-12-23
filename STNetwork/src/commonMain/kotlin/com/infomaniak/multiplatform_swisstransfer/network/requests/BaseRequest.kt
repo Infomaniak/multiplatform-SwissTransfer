@@ -33,6 +33,7 @@ import io.ktor.http.HeadersBuilder
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
+import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 
@@ -43,15 +44,12 @@ internal open class BaseRequest(
     private val token: () -> String?,
 ) {
 
-    protected fun createV2Url(path: String, vararg queries: Pair<String, String>): Url {
-        return createUrl(ApiRoutes.apiBaseUrlV2(environment), path, queries)
-    }
-
-    private fun createUrl(
-        baseUrl: String,
+    protected fun createV2Url(
         path: String,
-        queries: Array<out Pair<String, String>>
-    ): Url = URLBuilder(Url(baseUrl + path)).apply {
+        vararg queries: Pair<String, String>,
+        pathSegment: String? = null,
+    ): Url = URLBuilder(Url(ApiRoutes.apiBaseUrlV2(environment) + path)).apply {
+        if (pathSegment != null) appendPathSegments(pathSegment, encodeSlash = true)
         queries.forEach { parameters.append(it.first, it.second) }
     }.build()
 
